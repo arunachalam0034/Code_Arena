@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Round 3 – Code Arena (School)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#121826; --bg2:#0b1020; --card:#ffffff; --ink:#1a2a6c;
+    --accent:#b21f1f; --gold:#fdbb2d; --muted:#6b7280; --ok:#16a34a; --warn:#ef4444;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji", "Segoe UI Symbol";
+    background: radial-gradient(1200px 800px at 20% -10%, #1b2b7a33, transparent),
+                radial-gradient(1000px 600px at 120% 10%, #b21f1f33, transparent),
+                linear-gradient(135deg, var(--bg1), var(--bg2));
+    color:#111827; display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  .container{width:100%; max-width:1200px; background:#fff; border-radius:18px; box-shadow:0 25px 80px rgba(0,0,0,.35); overflow:hidden}
+  /* Header */
+  .header{display:flex; align-items:center; justify-content:space-between; padding:14px 22px; color:#fff;
+    background:linear-gradient(90deg, var(--ink), var(--accent))}
+  .user-info{font-weight:700}
+  .timer{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono";
+    background:rgba(0,0,0,.25); padding:6px 12px; border-radius:10px; font-weight:800}
+  .timer.warning{color:#ffcc00; animation:pulse 1s infinite}
+  @keyframes pulse{0%{opacity:1}50%{opacity:.75}100%{opacity:1}}
+  /* Pages */
+  #login-page, #main-page, #exit-page{display:none}
+  #login-page{padding:42px; text-align:center}
+  .logo h1{margin:0 0 6px; color:var(--ink)}
+  .logo p{margin:0 0 28px; color:#374151}
+  .card{max-width:480px; margin:0 auto; background:#fff; border-radius:14px; box-shadow:0 10px 28px rgba(2,6,23,.12); padding:24px}
+  .input{width:100%; border:2px solid #e5e7eb; padding:12px 14px; border-radius:10px; font-size:16px}
+  .input:focus{outline:none; border-color:var(--ink)}
+  .btn{border:0; border-radius:10px; padding:12px 18px; font-weight:700; color:#fff; cursor:pointer}
+  .btn-primary{background:linear-gradient(90deg, var(--ink), var(--accent))}
+  .btn-muted{background:#6b7280}
+  .btn:disabled{opacity:.6; cursor:not-allowed}
+  /* Main layout */
+  #main-page{display:flex; flex-direction:column; height:80vh}
+  .main-inner{display:flex; flex:1; min-height:0}
+  .left{flex:4; padding:18px; border-right:2px solid #f3f4f6; overflow:auto}
+  .right{flex:6; display:flex; flex-direction:column}
+  .q-counter{display:inline-block; background:var(--ink); color:#fff; padding:4px 10px; border-radius:16px; font-size:13px; margin-bottom:10px}
+  .q-title{margin:4px 0 8px; color:var(--ink)}
+  .q-desc{background:#f9fafb; border:1px solid #f3f4f6; padding:12px; border-radius:10px; line-height:1.55}
+  .nav{display:flex; gap:10px; margin-top:14px}
+  .editor{flex:1; border:0; border-bottom:2px solid #f3f4f6; padding:16px; font-family:ui-monospace, Menlo, Consolas, monospace; font-size:15px; resize:none}
+  .actions{display:flex; gap:10px; padding:12px; background:#f8fafc; border-top:1px solid #eef2f7}
+  .pill{display:inline-flex; align-items:center; gap:8px; border-radius:100px; padding:6px 10px; font-size:12px}
+  .pill.ok{background:#dcfce7; color:#065f46}
+  .pill.bad{background:#fee2e2; color:#7f1d1d}
+  .note{color:#6b7280; font-size:13px}
+  /* Exit */
+  #exit-page{padding:40px; text-align:center}
+  .exit-card{max-width:560px; margin:0 auto; background:#fff; border-radius:14px; box-shadow:0 10px 28px rgba(2,6,23,.12); padding:28px}
+  .coins{color:var(--gold); font-weight:800}
+  /* Notification */
+  .toast{position:fixed; top:18px; right:18px; background:#111827; color:#fff; padding:12px 14px; border-radius:10px; display:none}
+  @media (max-width:960px){
+    .main-inner{flex-direction:column}
+    .left{border-right:0; border-bottom:2px solid #f3f4f6}
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <!-- LOGIN -->
+    <div id="login-page">
+      <div class="logo">
+        <h1>Round 3 – Code Arena</h1>
+        <p>Python </p>
+      </div>
+      <div class="card">
+        <div style="text-align:left; font-weight:600; margin-bottom:8px;">Your Name</div>
+        <input id="username" class="input" placeholder="Type your name…" />
+        <div style="height:10px"></div>
+        <button id="login-btn" class="btn btn-primary" style="width:100%">Start Coding</button>
+        <div style="height:10px"></div>
+        <div class="note">Just your name is enough. Timer starts when you enter.</div>
+      </div>
+    </div>
+
+    <!-- MAIN -->
+    <div id="main-page">
+      <div class="header">
+        <div class="user-info">Welcome, <span id="user-display">User</span></div>
+        <div class="pill ok" id="status-pill" style="display:none">All tests passed</div>
+        <div class="pill bad" id="status-pill-bad" style="display:none">Tests failing</div>
+        <div class="timer" id="timer">25:00.000</div>
+      </div>
+
+      <div class="main-inner">
+        <div class="left">
+          <div class="q-counter">Question <span id="current-q">1</span> of <span id="total-q">5</span></div>
+          <h2 class="q-title" id="q-title">Reverse a String</h2>
+          <div class="q-desc" id="q-desc"></div>
+          <div class="nav">
+            <button id="prev-btn" class="btn btn-muted">Previous</button>
+            <button id="next-btn" class="btn btn-primary">Next</button>
+          </div>
+        </div>
+
+        <div class="right">
+          <textarea id="editor" class="editor" spellcheck="false"></textarea>
+          <div class="actions">
+            <button id="run-btn" class="btn btn-primary">Run Code</button>
+            <button id="submit-btn" class="btn btn-primary" disabled>Submit Answer (+5)</button>
+            <button id="exit-btn" class="btn btn-muted" style="margin-left:auto">Exit Challenge</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXIT -->
+    <div id="exit-page">
+      <div class="exit-card">
+        <h2>Thank you for your submission!</h2>
+        <p>You earned <span class="coins" id="coins-earned">0</span> coins.</p>
+        <p>Total duration: <b id="duration-text">0m 0s</b></p>
+        <p>Please wait for the announcement. The leaderboard will be updated shortly.</p>
+        <div style="height:12px"></div>
+        <button id="back-btn" class="btn btn-primary">Back to Login</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+/* ----------------- CONFIG ----------------- */
+const PISTON_URL = "https://emkc.org/api/v2/piston/execute"; // Piston v2
+const GAS_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";   // ← replace with your Apps Script Web App URL
+
+/* ------------- STATE & ELEMENTS ------------ */
+const el = (id)=>document.getElementById(id);
+const loginPage = el('login-page');
+const mainPage  = el('main-page');
+const exitPage  = el('exit-page');
+
+const usernameInput = el('username');
+const loginBtn = el('login-btn');
+const userDisplay = el('user-display');
+
+const timerDisplay = el('timer');
+const statusOK  = el('status-pill');
+const statusBad = el('status-pill-bad');
+
+const qCounter = el('current-q');
+const qTotal   = el('total-q');
+const qTitle   = el('q-title');
+const qDesc    = el('q-desc');
+const prevBtn  = el('prev-btn');
+const nextBtn  = el('next-btn');
+
+const editor   = el('editor');
+const runBtn   = el('run-btn');
+const submitBtn= el('submit-btn');
+const exitBtn  = el('exit-btn');
+
+const coinsEarned = el('coins-earned');
+const durationText= el('duration-text');
+const backBtn     = el('back-btn');
+
+const toastEl = el('toast');
+
+/* ----------------- QUESTIONS ---------------- */
+const questions = [
+  {
+    title: "Reverse a String",
+    desc: `Write a function that returns the reversed string.<br><br>
+           <b>Function name:</b> <code>reverse_string(s)</code><br>
+           Example: input <code>"hello"</code> → output <code>"olleh"</code>`,
+    functionName: "reverse_string",
+    starter: `# Write your function here
+def reverse_string(s):
+    # your code
+    return s[::-1]
+`,
+    tests: [
+      {in: "hello",  expected: "olleh", type: "str"},
+      {in: "python", expected: "nohtyp", type: "str"},
+      {in: "",       expected: "", type: "str"},
+      {in: "a",      expected: "a", type: "str"},
+      {in: "12345",  expected: "54321", type: "str"},
+    ]
+  },
+  {
+    title: "Sum of Digits",
+    desc: `Return the sum of digits of a non-negative integer.<br><br>
+           <b>Function name:</b> <code>sum_of_digits(n)</code><br>
+           Example: <code>123 → 6</code>`,
+    functionName: "sum_of_digits",
+    starter: `def sum_of_digits(n):
+    # your code
+    return sum(int(d) for d in str(n))
+`,
+    tests: [
+      {in: 123, expected: 6, type: "int"},
+      {in: 456, expected: 15, type: "int"},
+      {in: 1000, expected: 1, type: "int"},
+      {in: 0, expected: 0, type: "int"},
+      {in: 999, expected: 27, type: "int"},
+    ]
+  },
+  {
+    title: "Factorial of a Number",
+    desc: `Return n! for a non-negative integer n.<br><br>
+           <b>Function name:</b> <code>factorial(n)</code><br>
+           Example: <code>5 → 120</code>`,
+    functionName: "factorial",
+    starter: `def factorial(n):
+    # your code
+    if n == 0:
+        return 1
+    return n * factorial(n-1)
+`,
+    tests: [
+      {in: 5, expected: 120, type: "int"},
+      {in: 0, expected: 1, type: "int"},
+      {in: 1, expected: 1, type: "int"},
+      {in: 3, expected: 6, type: "int"},
+      {in: 6, expected: 720, type: "int"},
+    ]
+  },
+  {
+    title: "Check Palindrome",
+    desc: `Return True if string is a palindrome, else False.<br><br>
+           <b>Function name:</b> <code>is_palindrome(s)</code>`,
+    functionName: "is_palindrome",
+    starter: `def is_palindrome(s):
+    # your code
+    return s == s[::-1]
+`,
+    tests: [
+      {in: "radar", expected: trueBool(), type: "str"},
+      {in: "hello", expected: falseBool(), type: "str"},
+      {in: "a", expected: trueBool(), type: "str"},
+      {in: "madam", expected: trueBool(), type: "str"},
+      {in: "python", expected: falseBool(), type: "str"},
+    ]
+  },
+  {
+    title: "Prime Check",
+    desc: `Return True if n is prime, else False.<br><br>
+           <b>Function name:</b> <code>is_prime(n)</code>`,
+    functionName: "is_prime",
+    starter: `def is_prime(n):
+    # your code
+    if n <= 1:
+        return False
+    for i in range(2, int(n**0.5)+1):
+        if n % i == 0:
+            return False
+    return True
+`,
+    tests: [
+      {in: 7, expected: trueBool(), type: "int"},
+      {in: 4, expected: falseBool(), type: "int"},
+      {in: 2, expected: trueBool(), type: "int"},
+      {in: 1, expected: falseBool(), type: "int"},
+      {in: 17, expected: trueBool(), type: "int"},
+    ]
+  },
+];
+// helpers to store booleans distinctly
+function trueBool(){ return {__bool:true}; }
+function falseBool(){ return {__bool:false}; }
+
+/* ----------------- USER DATA ---------------- */
+let userData = {
+  name: "",
+  idx: 0,
+  completed: new Set(), // indices
+  coins: 0,
+  start: null,
+  end: null
+};
+
+/* ----------------- TIMER ---------------- */
+const TOTAL_MS = 25 * 60 * 1000; // 25 minutes
+let tStart = 0, tick = null;
+
+function startTimer(){
+  tStart = Date.now();
+  tick = setInterval(updateTimer, 10);
+}
+function updateTimer(){
+  const elapsed = Date.now() - tStart;
+  const remaining = Math.max(0, TOTAL_MS - elapsed);
+  const m = Math.floor(remaining/60000);
+  const s = Math.floor((remaining%60000)/1000);
+  const ms = remaining%1000;
+  timerDisplay.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(ms).padStart(3,'0')}`;
+  if(m<1) timerDisplay.classList.add('warning');
+  if(remaining<=0){ clearInterval(tick); doExit(); }
+}
+function elapsedMs(){ return Date.now() - tStart; }
+
+/* --------------- UI BINDINGS -------------- */
+window.addEventListener('load', init);
+function init(){
+  loginPage.style.display='block';
+  qTotal.textContent = questions.length;
+
+  loginBtn.onclick = doLogin;
+  prevBtn.onclick  = ()=>nav(-1);
+  nextBtn.onclick  = ()=>nav(+1);
+  runBtn.onclick   = runCurrent;
+  submitBtn.onclick= submitCurrent;
+  exitBtn.onclick  = doExit;
+  backBtn.onclick  = backToLogin;
+
+  renderQuestion();
+}
+
+/* --------------- LOGIN -------------------- */
+function doLogin(){
+  const name = (usernameInput.value || "").trim() || "Guest";
+  userData.name = name;
+  userDisplay.textContent = name;
+
+  loginPage.style.display='none';
+  mainPage.style.display='block';
+  startTimer();
+}
+
+/* --------------- NAV / RENDER ------------- */
+function renderQuestion(){
+  const q = questions[userData.idx];
+  qCounter.textContent = String(userData.idx+1);
+  qTitle.textContent = q.title;
+  qDesc.innerHTML = q.desc;
+  editor.value = q.starter;
+  prevBtn.disabled = userData.idx===0;
+  nextBtn.disabled = userData.idx===questions.length-1;
+  submitBtn.disabled = true;
+  statusOK.style.display='none';
+  statusBad.style.display='none';
+}
+function nav(delta){
+  const next = userData.idx + delta;
+  if(next>=0 && next<questions.length){
+    userData.idx = next;
+    renderQuestion();
+  }
+}
+
+/* --------------- PISTON EXEC -------------- */
+async function runCurrent(){
+  const q = questions[userData.idx];
+  const code = editor.value;
+
+  // quick anti-cheat: require correct function name present
+  if(!new RegExp(`\\bdef\\s+${q.functionName}\\s*\\(`).test(code)){
+    showToast(`You must define function: ${q.functionName}`, true);
+    statusBad.style.display='inline-flex';
+    statusOK.style.display='none';
+    submitBtn.disabled = true;
+    return;
+  }
+
+  // Build harness that:
+  //  - suppresses user prints
+  //  - calls the required function
+  //  - compares actual vs expected
+  //  - emits a JSON block between markers to parse safely
+  const tests = q.tests.map(t => ({
+    input: t.in,
+    expected: t.expected && t.expected.__bool!==undefined ? (t.expected.__bool ? "__PY_TRUE__" : "__PY_FALSE__") : t.expected,
+    inputType: t.type
+  }));
+
+  const harness = `
+# === AUTO TEST HARNESS (do not edit) ===
+import builtins, json, sys
+__RESULT = {"all_passed": True, "results": []}
+
+def _bool(v):
+    if v=="__PY_TRUE__": return True
+    if v=="__PY_FALSE__": return False
+    return v
+
+def _call(func_name, arg):
+    # suppress user prints
+    _orig = builtins.print
+    try:
+        builtins.print = lambda *a, **k: None
+        f = globals().get(func_name, None)
+        if f is None:
+            return False, None, "FUNCTION_NOT_FOUND"
+        return True, f(arg), None
+    except Exception as e:
+        return False, None, str(e)
+    finally:
+        builtins.print = _orig
+
+_test_cases = ${JSON.stringify(tests)}
+
+for i,tc in enumerate(_test_cases, start=1):
+    # cast input type
+    arg = tc["input"]
+    if tc["inputType"]=="int":
+        # ensure int
+        arg = int(arg)
+    # expected
+    exp = _bool(tc["expected"])
+    ok, out, err = _call("${q.functionName}", arg)
+    passed = ok and (out == exp)
+    __RESULT["results"].append({
+        "case": i, "input": tc["input"], "expected": exp, "actual": out, "ok": passed, "error": err
+    })
+    if not passed:
+        __RESULT["all_passed"] = False
+
+print("__RESULT_START__")
+print(json.dumps(__RESULT, ensure_ascii=False))
+print("__RESULT_END__")
+# === END HARNESS ===
+`;
+
+  const payload = {
+    language: "python",
+    version: "3.10.0",
+    files: [{name:"main.py", content: code + "\n\n" + harness}],
+    stdin: ""
+  };
+
+  try{
+    runBtn.disabled = true;
+    submitBtn.disabled = true;
+    showToast("Running tests…");
+
+    const res = await fetch(PISTON_URL, {
+      method:"POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    const stdout = (data && data.run && data.run.stdout) ? data.run.stdout : "";
+
+    const parsed = parseHarness(stdout);
+    if(!parsed){
+      statusBad.style.display='inline-flex';
+      statusOK.style.display='none';
+      showToast("Could not parse result. Check your code.", true);
+      return;
+    }
+
+    const {all_passed, results} = parsed;
+
+    if(all_passed){
+      statusOK.style.display='inline-flex';
+      statusBad.style.display='none';
+      submitBtn.disabled = false;
+      showToast("All test cases passed! You can submit.");
+    }else{
+      statusBad.style.display='inline-flex';
+      statusOK.style.display='none';
+      submitBtn.disabled = true;
+      // Build a readable failure message
+      const fails = results.filter(r=>!r.ok).slice(0,3).map(r =>
+        `Case ${r.case}: expected=${repr(r.expected)} got=${repr(r.actual)}${r.error? " err="+r.error:""}`
+      ).join("\n");
+      showToast("Some tests failed.\n" + (fails || ""), true);
+    }
+  }catch(e){
+    statusBad.style.display='inline-flex';
+    statusOK.style.display='none';
+    submitBtn.disabled = true;
+    showToast("Run failed: " + e.message, true);
+  }finally{
+    runBtn.disabled = false;
+  }
+}
+
+function parseHarness(stdout){
+  const start = stdout.indexOf("__RESULT_START__");
+  const end   = stdout.indexOf("__RESULT_END__");
+  if(start===-1 || end===-1) return null;
+  const inner = stdout.slice(start+"__RESULT_START__".length, end).trim();
+  try{ return JSON.parse(inner); }catch{return null;}
+}
+function repr(v){
+  if(v===null) return "null";
+  if(typeof v==='string') return JSON.stringify(v);
+  return String(v);
+}
+
+/* --------------- SUBMIT / EXIT ------------ */
+async function submitCurrent(){
+  const idx = userData.idx;
+  if(userData.completed.has(idx)){
+    showToast("You already submitted this question.", true);
+    return;
+  }
+  userData.completed.add(idx);
+  userData.coins += 5;
+  showToast(`Submitted! +5 coins (Total ${userData.coins})`);
+
+  submitBtn.disabled = true;
+
+  // log to Google Sheets
+  try{
+    await logToSheet({
+      event: "submit",
+      name: userData.name,
+      questionIndex: idx+1,
+      questionTitle: questions[idx].title,
+      coins: userData.coins,
+      completedCount: userData.completed.size,
+      totalQuestions: questions.length,
+      durationMs: elapsedMs(),
+      timestamp: new Date().toISOString()
+    });
+  }catch(e){
+    showToast("Could not log to sheet (submit). Check GAS URL.", true);
+  }
+}
+
+async function doExit(){
+  clearInterval(tick);
+
+  // log final
+  try{
+    await logToSheet({
+      event: "exit",
+      name: userData.name,
+      questionIndex: null,
+      questionTitle: null,
+      coins: userData.coins,
+      completedCount: userData.completed.size,
+      totalQuestions: questions.length,
+      durationMs: elapsedMs(),
+      timestamp: new Date().toISOString()
+    });
+  }catch(e){
+    showToast("Could not log to sheet (exit).", true);
+  }
+
+  // UI
+  mainPage.style.display='none';
+  exitPage.style.display='block';
+  coinsEarned.textContent = userData.coins;
+  const ms = elapsedMs();
+  const m = Math.floor(ms/60000), s = Math.floor((ms%60000)/1000);
+  durationText.textContent = `${m}m ${s}s`;
+}
+
+function backToLogin(){
+  exitPage.style.display='none';
+  loginPage.style.display='block';
+  usernameInput.value = "";
+
+  // reset state
+  userData = { name:"", idx:0, completed:new Set(), coins:0, start:null, end:null };
+  timerDisplay.classList.remove('warning');
+  renderQuestion();
+}
+
+/* --------------- SHEETS LOGGING ----------- */
+async function logToSheet(payload){
+  if(!GAS_URL || GAS_URL.includes("PASTE_YOUR")) return; // safe no-op until URL is set
+  await fetch(GAS_URL, {
+    method:"POST",
+    mode:"no-cors", // Apps Script often needs no-cors for anonymous
+    headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify(payload)
+  });
+}
+
+/* --------------- TOAST -------------------- */
+function showToast(msg, isError=false){
+  toastEl.textContent = msg;
+  toastEl.style.background = isError ? "#b91c1c" : "#111827";
+  toastEl.style.display = "block";
+  setTimeout(()=> toastEl.style.display = "none", 3200);
+}
+</script>
+</body>
+</html>
